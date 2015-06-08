@@ -92,5 +92,28 @@
        1 Read access: gNewtConfig, PC=0x0009c304
     
     *addr=0x0426aff4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
-    arm_mmu_fault(addr=0x0426aff4, status=7, domn=3)
+    arm_mmu_fault(addr=0x0426aff4, status=7 /* translation */, domn=3)
     void newton_log_exception(void *, uint32_t) PC=0x0013fe5c: data_handler
+    CLK=0  OP=582e0e  DLY=583bf4  CPI=1.0006
+    r00=0410ED80  r04=00000002  r08=00000000  r12=0426B020  CPSR=60000097
+    r01=00000001  r05=00000000  r09=00000008   SP=00505000  SPSR=60000010
+    r02=00000002  r06=00000000  r10=0426B0C8   LR=0013FE64    CC=[-ZC-]
+    r03=0426B0C8  r07=00000000  r11=0426B064   PC=00000010     M=17 (abt)
+    ---------------------------------------------------------------------
+    00000010  EA001D24  b        0x000074a8
+    00000014  EA072FA0  b        0x001cbe9c
+    00000018  EA001ED9  b        0x00007b84
+    ---------------------------------------------------------------------
+
+    newton> mmu
+    page table: 0x01000000
+    virtual        physical        type  perm  domain  flags
+    --------------------------------------------------------
+    0x04200000     0x01078c00      page  0     3        0
+    | 0x04200000   0x01074000     small  0      (entry: 0x01078c00)
+    | 0x0426b000   0x01076000     small  3      (entry: 0x01078dac)
+    | 0x04273000   0x01076000     small  0      (entry: 0x01078dcc)
+    | 0x0427b000   0x01076000     small  0      (entry: 0x01078dec)
+
+
+    addr(0x0426aff4) = 0x0426b000 - 12

@@ -90,6 +90,17 @@
        1 Read access: gNewtConfig, PC=0x0009c304
        1 Read access: gNewtConfig, PC=0x0009c288
        1 Read access: gNewtConfig, PC=0x0009c304
+
+    CLK=0  OP=582e28  DLY=583c0e  CPI=1.0006
+    r00=0410ED80  r04=00000002  r08=00000000  r12=0426B020  CPSR=60000010
+    r01=00000001  r05=00000000  r09=00000008   SP=0426B020  SPSR=00000010
+    r02=00000002  r06=00000000  r10=0426B0C8   LR=0013FFA8    CC=[-ZC-]
+    r03=0426B0C8  r07=00000000  r11=0426B064   PC=0013FE5C     M=10 (usr)
+    ---------------------------------------------------------------------
+    0013FE5C  E92DDFF0  stmdb    r13!, { r4, r5, r6, r7, r8, r9, r10, r11, r12, r14, r15 }
+    0013FE60  E24CB004  sub      r11, r12, #0x00000004
+    0013FE64  E1A06000  mov      r6, r0
+    ---------------------------------------------------------------------
     
     *addr=0x0426aff4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
     arm_mmu_fault(addr=0x0426aff4, status=7 /* translation */, domn=3)

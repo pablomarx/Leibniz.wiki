@@ -133,4 +133,8 @@ The DataAbortHandler is then invoked.  It does a mysterious read from RUNT addr:
 
 It'll spew some: "MonitorThrowSWI: evt.ex.abt.bus"
 
+According to Hammer User's Guide (page 44):
+
+> The message “evt.ex.abt.bus” is a data or prefetch abort caused by trying to do a load/store from/to unmapped (non-existent) memory.
+
 And then it'll effectively loop, constantly trying to write to unmapped memory addresses similar to 0x0426aff4. 

@@ -2009,3 +2009,24 @@ According to Hammer User's Guide (page 44):
 > The message “evt.ex.abt.bus” is a data or prefetch abort caused by trying to do a load/store from/to unmapped (non-existent) memory.
 
 And then it'll effectively loop, constantly trying to write to unmapped memory addresses similar to 0x0426aff4. 
+
+    PC=0x0013fe5c: data_handler
+    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x001df518)
+    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x001df51c)
+    PC=0x001e0548: swi_handler 0x000010: _SMemCopyFromSharedSWI ObjectId=3
+    PC=0x001dfee8: swi_handler 0x00001a: unknown
+    Read access: gNewtConfig, PC=0x00065770
+    PC=0x001e04b8: swi_handler 0x00001d: MonitorThrowSWI: evt.ex.abt.bus
+    Read access: gNewtConfig, PC=0x00065770
+    *addr=0x0426aef4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
+    arm_mmu_fault(addr=0x0426aef4, status=7, domn=3)
+    PC=0x000658c0: data_handler
+    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x001df518)
+    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x001df51c)
+    PC=0x001e0548: swi_handler 0x000010: _SMemCopyFromSharedSWI ObjectId=3
+    PC=0x001dfee8: swi_handler 0x00001a: unknown
+    Read access: gNewtConfig, PC=0x00065770
+    PC=0x001e04b8: swi_handler 0x00001d: MonitorThrowSWI: evt.ex.abt.bus
+    *addr=0x0426af00, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
+    arm_mmu_fault(addr=0x0426af00, status=7, domn=3)
+    PC=0x00065758: data_handler

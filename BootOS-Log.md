@@ -2030,3 +2030,10 @@ And then it'll effectively loop, constantly trying to write to unmapped memory a
     *addr=0x0426af00, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
     arm_mmu_fault(addr=0x0426af00, status=7, domn=3)
     PC=0x00065758: data_handler
+
+The production ROMs (OMP 1.0, OMP 1.3, ExpertPad 1.1) also try to read/write from the PCMCIA card:
+
+    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x00225da0)
+    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x00225da4)
+    [CARD:READ] 0x70006800, PC=0x0022612c
+    [CARD:WRITE] 0x70006000 => 0x00000000, PC=0x00226134

@@ -128,3 +128,9 @@
 
 
     addr(0x0426aff4) = 0x0426b000 - 12
+
+The DataAbortHandler is then invoked.  It does a mysterious read from RUNT addr:0x01405000, and stores that value into RUNT addr:0x01405400.  Cursory glance at a disassembly of the ROM shows this is the only time those two addresses are used (Address 0x001df50c in the Notepad 1.0b1 ROM). 
+
+It'll spew some: "MonitorThrowSWI: evt.ex.abt.bus"
+
+And then it'll effectively loop, constantly trying to write to unmapped memory addresses similar to 0x0426aff4. 

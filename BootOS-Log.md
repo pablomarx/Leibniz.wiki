@@ -1,3 +1,76 @@
+The regular OS won't boot yet. It goes into an endless loop of data faults, when some function tries to push to the stack and ends up in unmapped memory.
+
+    *addr=0x0426aff4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
+    arm_mmu_fault(addr=0x0426aff4, status=7, domn=3)
+    PC=0x0013fe5c: data_handler
+    CLK=0  OP=553daa  DLY=554367  CPI=1.0003
+    r00=0410ED80  r04=00000002  r08=00000000  r12=0426B020  CPSR=60000097
+    r01=00000001  r05=00000000  r09=00000008   SP=00505000  SPSR=60000010
+    r02=00000002  r06=00000000  r10=0426B0C8   LR=0013FE64    CC=[-ZC-]
+    r03=0426B0C8  r07=00000000  r11=0426B064   PC=00000010     M=17 (abt)
+    ---------------------------------------------------------------------
+    00000010  EA001D24  b        0x000074a8
+    00000014  EA072FA0  b        0x001cbe9c
+    00000018  EA001ED9  b        0x00007b84
+    ---------------------------------------------------------------------
+    newton> mmu
+    page table: 0x01000000
+    virtual        physical        type  perm  domain  flags
+    --------------------------------------------------------
+    0x00000000     0x0000c000      page  0     0        0
+    | 0x00000000   0x00000000     small  0	(entry: 0x0000c000)
+    | 0x00001000   0x00001000     small  2	(entry: 0x0000c004)
+    <snip snip snip>
+    0x04200000     0x01078c00      page  0     3        0
+    | 0x04200000   0x01074000     small  0	(entry: 0x01078c00)
+    | 0x0426b000   0x01076000     small  3	(entry: 0x01078dac)
+    <snip snip snip>
+    newton> 
+    
+    addr(0x0426aff4) = 0x0426b000 - 12
+
+The DataAbortHandler is then invoked.  It does a mysterious read from RUNT addr:0x01405000, and stores that value into RUNT addr:0x01405400.  Cursory glance at a disassembly of the ROM shows this is the only time those two addresses are used (Address 0x001df50c in the Notepad 1.0b1 ROM). 
+
+It'll spew some: "MonitorThrowSWI: evt.ex.abt.bus"
+
+According to Hammer User's Guide (page 44):
+
+> The message “evt.ex.abt.bus” is a data or prefetch abort caused by trying to do a load/store from/to unmapped (non-existent) memory.
+
+And then it'll effectively loop, constantly trying to write to unmapped memory addresses similar to 0x0426aff4. 
+
+    PC=0x0013fe5c: data_handler
+    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x001df518)
+    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x001df51c)
+    PC=0x001e0548: swi_handler 0x000010: _SMemCopyFromSharedSWI ObjectId=3
+    PC=0x001dfee8: swi_handler 0x00001a: unknown
+    Read access: gNewtConfig, PC=0x00065770
+    PC=0x001e04b8: swi_handler 0x00001d: MonitorThrowSWI: evt.ex.abt.bus
+    Read access: gNewtConfig, PC=0x00065770
+    *addr=0x0426aef4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
+    arm_mmu_fault(addr=0x0426aef4, status=7, domn=3)
+    PC=0x000658c0: data_handler
+    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x001df518)
+    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x001df51c)
+    PC=0x001e0548: swi_handler 0x000010: _SMemCopyFromSharedSWI ObjectId=3
+    PC=0x001dfee8: swi_handler 0x00001a: unknown
+    Read access: gNewtConfig, PC=0x00065770
+    PC=0x001e04b8: swi_handler 0x00001d: MonitorThrowSWI: evt.ex.abt.bus
+    *addr=0x0426af00, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
+    arm_mmu_fault(addr=0x0426af00, status=7, domn=3)
+    PC=0x00065758: data_handler
+
+The production ROMs (OMP 1.0, OMP 1.3, ExpertPad 1.1) also try to read/write from the PCMCIA card:
+
+    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x00225da0)
+    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x00225da4)
+    [CARD:READ] 0x70006800, PC=0x0022612c
+    [CARD:WRITE] 0x70006000 => 0x00000000, PC=0x00226134
+
+(Perhaps checking for a "debug card" ?)
+
+Full boot output:
+
     newton> run
     unknown read: addr=0x01400000, PC=0x001d38d4...
     [RUNT ASIC:RD:00:unknown] 0x01400000 => 0x00000000 (PC:0x001d38d4)
@@ -1967,73 +2040,3 @@
     PC=0x001e038c: swi_handler 0x000002: PortReceiveSWI ObjectId=4130, msgId=1, msgFilter=-1, flags=0
     PC=0x001e04f8: swi_handler 0x00000e: SMemGetSizeSWI ObjectId=2
     PC=0x001e04ec: swi_handler 0x00000d: SMemSetBufferSWI ObjectId=2, buffer=0x0426b0a0, size=12, permissions=0
-    *addr=0x0426aff4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
-    arm_mmu_fault(addr=0x0426aff4, status=7, domn=3)
-    PC=0x0013fe5c: data_handler
-    CLK=0  OP=553daa  DLY=554367  CPI=1.0003
-    r00=0410ED80  r04=00000002  r08=00000000  r12=0426B020  CPSR=60000097
-    r01=00000001  r05=00000000  r09=00000008   SP=00505000  SPSR=60000010
-    r02=00000002  r06=00000000  r10=0426B0C8   LR=0013FE64    CC=[-ZC-]
-    r03=0426B0C8  r07=00000000  r11=0426B064   PC=00000010     M=17 (abt)
-    ---------------------------------------------------------------------
-    00000010  EA001D24  b        0x000074a8
-    00000014  EA072FA0  b        0x001cbe9c
-    00000018  EA001ED9  b        0x00007b84
-    ---------------------------------------------------------------------
-    
-    
-    
-    newton> mmu
-    page table: 0x01000000
-    virtual        physical        type  perm  domain  flags
-    --------------------------------------------------------
-    0x00000000     0x0000c000      page  0     0        0
-    | 0x00000000   0x00000000     small  0	(entry: 0x0000c000)
-    | 0x00001000   0x00001000     small  2	(entry: 0x0000c004)
-    <snip snip snip>
-    0x04200000     0x01078c00      page  0     3        0
-    | 0x04200000   0x01074000     small  0	(entry: 0x01078c00)
-    | 0x0426b000   0x01076000     small  3	(entry: 0x01078dac)
-    <snip snip snip>
-    newton> 
-    
-    
-    addr(0x0426aff4) = 0x0426b000 - 12
-
-The DataAbortHandler is then invoked.  It does a mysterious read from RUNT addr:0x01405000, and stores that value into RUNT addr:0x01405400.  Cursory glance at a disassembly of the ROM shows this is the only time those two addresses are used (Address 0x001df50c in the Notepad 1.0b1 ROM). 
-
-It'll spew some: "MonitorThrowSWI: evt.ex.abt.bus"
-
-According to Hammer User's Guide (page 44):
-
-> The message “evt.ex.abt.bus” is a data or prefetch abort caused by trying to do a load/store from/to unmapped (non-existent) memory.
-
-And then it'll effectively loop, constantly trying to write to unmapped memory addresses similar to 0x0426aff4. 
-
-    PC=0x0013fe5c: data_handler
-    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x001df518)
-    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x001df51c)
-    PC=0x001e0548: swi_handler 0x000010: _SMemCopyFromSharedSWI ObjectId=3
-    PC=0x001dfee8: swi_handler 0x00001a: unknown
-    Read access: gNewtConfig, PC=0x00065770
-    PC=0x001e04b8: swi_handler 0x00001d: MonitorThrowSWI: evt.ex.abt.bus
-    Read access: gNewtConfig, PC=0x00065770
-    *addr=0x0426aef4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
-    arm_mmu_fault(addr=0x0426aef4, status=7, domn=3)
-    PC=0x000658c0: data_handler
-    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x001df518)
-    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x001df51c)
-    PC=0x001e0548: swi_handler 0x000010: _SMemCopyFromSharedSWI ObjectId=3
-    PC=0x001dfee8: swi_handler 0x00001a: unknown
-    Read access: gNewtConfig, PC=0x00065770
-    PC=0x001e04b8: swi_handler 0x00001d: MonitorThrowSWI: evt.ex.abt.bus
-    *addr=0x0426af00, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
-    arm_mmu_fault(addr=0x0426af00, status=7, domn=3)
-    PC=0x00065758: data_handler
-
-The production ROMs (OMP 1.0, OMP 1.3, ExpertPad 1.1) also try to read/write from the PCMCIA card:
-
-    [RUNT ASIC:RD:50:unknown!] 0x01405000 => 0x00000000 (PC:0x00225da0)
-    [RUNT ASIC:WR:54:unknown!] 0x01405400 => 0x00000000 (PC:0x00225da4)
-    [CARD:READ] 0x70006800, PC=0x0022612c
-    [CARD:WRITE] 0x70006000 => 0x00000000, PC=0x00226134

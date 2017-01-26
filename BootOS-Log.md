@@ -69,6 +69,73 @@ The production ROMs (OMP 1.0, OMP 1.3, ExpertPad 1.1) also try to read/write fro
 
 (Perhaps checking for a "debug card" ?)
 
+
+With additionally logging around "gCurrentTask", after the data abort handler is invoked, the task gets switched to 'FMON' (presumably fault monitor).  This does it's magic, switches back to the faulting task ('ksrv').  That goes into exception handlers, and then appears to blow the stack again right before it would print "Unhandled exception %s, warm reboot!".
+
+    Mode changed. Old:13 svc, New:10 usr at PC 0x001e04f0
+    *addr=0x0426aff4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
+    arm_mmu_fault(addr=0x0426aff4, status=7, domn=3)
+    void newton_log_exception(void *, uint32_t) PC=0x0013fe5c: data_handler
+    Mode changed. Old:10 usr, New:17 abt at PC 0x00000010
+
+    [RUNT ASIC:RD:50:unknown] 0x00005000 => 0x00000000 (PC:0x001df518)
+    [RUNT ASIC:WR:54:unknown] 0x00005400 => 0x00000000 (PC:0x001df51c)
+
+    gCurrentTask changed from:0x04115a84 ksrv to:0x00000000 ???? at PC 0x000e7f40
+    Mode changed. Old:17 abt, New:13 svc at PC 0x001dfa1c
+    Mode changed. Old:13 svc, New:17 abt at PC 0x001dfa40
+    [RUNT ASIC:RD:34:get-ticks] 0x00003400 => 0x08094059 (PC:0x001de754)
+
+
+    gCurrentTask changed from:0x00000000 ???? to:0x04110b18 FMON at PC 0x001dfa70
+    Current Task: 0x04115a84
+    Priority: 20
+    Stack Base: 0x04111884
+    Stack Top: 0x04111030
+    Mode changed. Old:17 abt, New:10 usr at PC 0x00007f64
+    void newton_log_exception(void *, uint32_t) PC=0x001e0548: swi_handler 0x000010: SMemCopyFromShared ObjectId=3
+    Mode changed. Old:10 usr, New:13 svc at PC 0x00000008
+    Mode changed. Old:13 svc, New:10 usr at PC 0x001dfee4
+    void newton_log_exception(void *, uint32_t) PC=0x001dfee8: swi_handler 0x00001a: LowLevelCopyDone
+    Mode changed. Old:10 usr, New:13 svc at PC 0x00000008
+    Mode changed. Old:13 svc, New:10 usr at PC 0x001e054c
+    void newton_log_exception(void *, uint32_t) PC=0x001e04b8: swi_handler 0x00001d: MonitorThrow: evt.ex.abt.bus
+    Mode changed. Old:10 usr, New:13 svc at PC 0x00000008
+
+
+    gCurrentTask changed from:0x04110b18 FMON to:0x00000000 ???? at PC 0x000e7f40
+    [RUNT ASIC:RD:34:get-ticks] 0x00003400 => 0x080a0151 (PC:0x001de754)
+
+
+    gCurrentTask changed from:0x00000000 ???? to:0x04115a84 ksrv at PC 0x001deaa0
+    Current Task: 0x00000000
+    Priority: 10
+    Stack Base: 0x0426b400
+    Stack Top: 0x04263c00
+    Mode changed. Old:13 svc, New:10 usr at PC 0x0000b3b4
+    *addr=0x0426aef4, addr1=0x01000108, desc1=0x01078c71, addr2=0x01078da8, desc2=0x00000000
+    arm_mmu_fault(addr=0x0426aef4, status=7, domn=3)
+    void newton_log_exception(void *, uint32_t) PC=0x000658c0: data_handler
+
+This fault is inside sub_658bc, in this UnhandledException routine. 
+
+    000659a8         sub        sp, sp, #0x100                                      ; CODE XREF=UnhandledException+36
+    000659ac         ldr        r0, exMsgException                                  ; 0x65a14
+    000659b0         ldr        r1, [r0, #0x14]!                                    ; argument #2 for method sub_658bc
+    000659b4         mov        r0, r5                                              ; argument #1 for method sub_658bc
+    000659b8         bl         sub_658bc
+    000659bc         cmp        r0, #0x0
+    000659c0         moveq      r2, r5
+    000659c4         movne      r2, r4                                              ; argument #3 for method j_fprintf
+    000659c8         mov        r0, sp                                              ; argument #1 for method j_fprintf
+    000659cc         addeq      r1, pc, #0x11, #0x1e                                ; "Unhandled exception %s, warm reboot!"
+    000659d0         addne      r1, pc, #0x1a, #0x1e                                ; "Unhandled exception: %s--warm reboot!", argument #2 for method j_fprintf
+    000659d4         bl         j_fprintf
+    000659d8         cmp        r4, #0x0
+    000659dc         cmpne      r6, #0x0
+    000659e0         beq        UnhandledException+132
+
+
 Full boot output:
 
     newton> run

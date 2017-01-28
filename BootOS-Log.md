@@ -117,7 +117,7 @@ With additionally logging around "gCurrentTask", after the data abort handler is
     arm_mmu_fault(addr=0x0426aef4, status=7, domn=3)
     void newton_log_exception(void *, uint32_t) PC=0x000658c0: data_handler
 
-This fault is inside sub_658bc, in this UnhandledException routine. 
+This fault is inside sub_658bc, called from this UnhandledException routine. 
 
     000659a8         sub        sp, sp, #0x100                                      ; CODE XREF=UnhandledException+36
     000659ac         ldr        r0, exMsgException                                  ; 0x65a14

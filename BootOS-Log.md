@@ -136,6 +136,17 @@ This fault is inside sub_658bc, in this UnhandledException routine.
     000659e0         beq        UnhandledException+132
 
 
+Task switching appears to be working. The listed number is the number of times gCurrentTask is switched over to the given task.  
+
+     72 0x0410acb0 objm
+     68 0x0410adb4 user
+     48 0x04112aa8 STKU
+     18 0x04115a84 ksrv
+      8 0x0410de54 PMGR
+      4 0x04114be8 name
+      2 0x0410fa24 PTBL
+      1 0x04115d04 mntr
+
 Full boot output:
 
     newton> run
